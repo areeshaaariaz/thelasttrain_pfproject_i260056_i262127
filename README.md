@@ -32,6 +32,27 @@ All paths are relative, so run from the repository root. `./out/` must exist
 
 Exit codes: `0` victory, `1` defeat, `2` incomplete/error.
 
+## Graphical interface
+
+A browser based version of the same game is included in `web/`. It uses the
+room graph, item locations, starting resources, and objective rules from the
+text files, with a visual floor map, live top-down room graphics, player and
+item animations, inventory, mission checklist, keypad, event log, and victory
+or defeat screen.
+
+```sh
+node web/server.mjs
+```
+
+Open `http://127.0.0.1:4173` in a browser. Press `Ctrl+C` in the terminal to
+stop the server. No packages need to be installed.
+
+The interface reads `data/building.txt` and `data/initial-state.txt` when it
+starts. It accepts both the savegame style initial state used by the C++
+program and the handout style state with `START_ROOM: PLAYER_SELECTS`.
+The Save and Load buttons use browser local storage; they do not overwrite
+`out/savegame.txt` or the console game's sample summary.
+
 ## Determinism check
 
 ```sh

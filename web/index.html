@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>The Last Train | Rescue Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-track"></span>
+          <span class="brand-train">LT</span>
+        </div>
+        <div>
+          <p class="eyebrow">Rescue operations console</p>
+          <h1>The Last Train</h1>
+        </div>
+      </div>
+      <nav class="top-actions" aria-label="Game actions">
+        <button class="button button-quiet" id="new-run" type="button">New run</button>
+        <button class="button button-quiet" id="save-run" type="button">Save</button>
+        <button class="button button-quiet" id="load-run" type="button">Load</button>
+        <button class="button button-accent" id="help-button" type="button">How to play</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="status-grid" aria-label="Player status">
+        <article class="metric metric-energy" id="energy-card">
+          <div class="metric-heading">
+            <span>Energy</span>
+            <strong id="energy-value">100</strong>
+          </div>
+          <div class="meter" role="progressbar" id="energy-meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span id="energy-fill"></span>
+          </div>
+          <p id="energy-note">Movement and actions consume energy.</p>
+        </article>
+        <article class="metric metric-time" id="time-card">
+          <div class="metric-heading">
+            <span>Time</span>
+            <strong id="time-value">50</strong>
+          </div>
+          <div class="meter" role="progressbar" id="time-meter" aria-label="Time" aria-valuemin="0" aria-valuemax="50" aria-valuenow="50">
+            <span id="time-fill"></span>
+          </div>
+          <p id="time-note">The train leaves when time reaches zero.</p>
+        </article>
+        <article class="metric metric-score">
+          <div class="metric-heading">
+            <span>Score</span>
+            <strong id="score-value">0</strong>
+          </div>
+          <div class="score-track"><span id="score-fill"></span></div>
+          <p><span id="score-percent">0%</span> of the 520 point mission.</p>
+        </article>
+        <article class="metric metric-compact">
+          <span>Turn</span>
+          <strong id="turn-value">0</strong>
+          <p>Successful actions only.</p>
+        </article>
+        <article class="metric metric-compact">
+          <span>Lift 2 trips</span>
+          <strong id="trips-value">3</strong>
+          <p id="trips-note">Emergency access remaining.</p>
+        </article>
+      </section>
+
+      <section class="dashboard-grid">
+        <section class="panel map-panel" aria-labelledby="map-title">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">Building overview</p>
+              <h2 id="map-title">Facility map</h2>
+            </div>
+            <span class="location-chip" id="current-location">F1-R1</span>
+          </div>
+
+          <div class="floor-tabs" id="floor-tabs" role="tablist" aria-label="Choose floor"></div>
+
+          <div class="floor-board">
+            <div class="floor-board-heading">
+              <div>
+                <p class="section-kicker" id="view-floor-label">Floor 1</p>
+                <h3 id="view-floor-title">Ground level</h3>
+              </div>
+              <p class="map-legend"><span class="legend-dot legend-current"></span> You <span class="legend-dot legend-linked"></span> Connected</p>
+            </div>
+            <div class="room-grid" id="room-grid"></div>
+          </div>
+
+          <article class="current-room" id="current-room">
+            <div class="room-detail">
+              <div class="current-room-heading">
+                <div>
+                  <p class="section-kicker">Current room</p>
+                  <h3 id="room-name">Entrance Lobby</h3>
+                </div>
+                <span class="room-code" id="room-code">F1-R1</span>
+              </div>
+              <p class="room-description" id="room-description">Choose a connected room or inspect this area.</p>
+              <div class="room-contents" id="room-items"></div>
+              <div class="room-actions">
+                <button class="button button-secondary" id="inspect-button" type="button">Inspect room <span>1 energy, 1 time</span></button>
+                <button class="button button-primary" id="board-button" type="button" hidden>Board train <span>1 energy, 1 time</span></button>
+              </div>
+            </div>
+            <div class="room-visual">
+              <div class="scene-caption">
+                <span>Live room view</span>
+                <span id="scene-status">Player inside</span>
+              </div>
+              <div id="room-scene" aria-label="Live top-down room graphics"></div>
+            </div>
+          </article>
+
+          <div class="connections">
+            <div class="subheading-row">
+              <h3>Connections</h3>
+              <span id="connection-count">0 routes</span>
+            </div>
+            <div class="exit-list" id="exit-list"></div>
+          </div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="panel mission-panel" aria-labelledby="mission-title">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="section-kicker">Mission progress</p>
+                <h2 id="mission-title">Rescue checklist</h2>
+              </div>
+              <span class="progress-count" id="objective-count">0/9</span>
+            </div>
+            <ul class="objective-list" id="objective-list"></ul>
+          </section>
+
+          <section class="panel clue-panel" aria-labelledby="clue-title">
+            <div class="clue-copy">
+              <p class="section-kicker">Security cabinet</p>
+              <h2 id="clue-title">Clue sequence</h2>
+              <p id="clue-status">Find digits in F3-R2, F4-R3, and F5-R1.</p>
+            </div>
+            <div class="clue-digits" id="clue-digits" aria-label="Clue code">
+              <span>_</span><span>_</span><span>_</span>
+            </div>
+          </section>
+
+          <section class="panel inventory-panel" aria-labelledby="inventory-title">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="section-kicker">Collected equipment</p>
+                <h2 id="inventory-title">Inventory</h2>
+              </div>
+              <span class="progress-count" id="inventory-count">0 items</span>
+            </div>
+            <div class="inventory-list" id="inventory-list"></div>
+          </section>
+        </aside>
+      </section>
+
+      <section class="panel log-panel" aria-labelledby="log-title">
+        <div class="panel-heading compact-heading">
+          <div>
+            <p class="section-kicker">Live session record</p>
+            <h2 id="log-title">Event log</h2>
+          </div>
+          <span class="live-indicator"><span></span> Live</span>
+        </div>
+        <ol class="event-log" id="event-log" aria-live="polite"></ol>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Deterministic rescue simulation. Every accepted action changes the same resources and objectives as the console game.</p>
+      <p>Tip: use the floor tabs to inspect the building, then choose a highlighted connection to move.</p>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <section class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div id="modal-content"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="loading-screen" id="loading-screen">
+    <div class="loading-mark">LT</div>
+    <p>Loading facility data...</p>
+  </div>
+  <div class="error-banner" id="error-banner" role="alert" hidden></div>
+
+  <noscript>This graphical interface needs JavaScript enabled.</noscript>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
