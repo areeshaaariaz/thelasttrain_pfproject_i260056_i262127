@@ -17,6 +17,7 @@ import {
   visibleItemsInRoom,
 } from './engine.js';
 import { renderRoomScene } from './scene.js';
+import { World3D } from './world3d.js';
 
 const STORAGE_KEY = 'the-last-train-web-save-v1';
 const FLOOR_TITLES = {
@@ -56,6 +57,19 @@ const elements = {
   roomItems: byId('room-items'),
   roomScene: byId('room-scene'),
   sceneStatus: byId('scene-status'),
+  worldPanel: byId('world-panel'),
+  world3d: byId('world3d'),
+  worldFallback: byId('world-fallback'),
+  worldRoomCode: byId('world-room-code'),
+  worldRoomName: byId('world-room-name'),
+  worldObjectiveCount: byId('world-objective-count'),
+  worldClueCode: byId('world-clue-code'),
+  worldInventory: byId('world-inventory'),
+  worldStatus: byId('world-status'),
+  view3d: byId('view-3d'),
+  viewMap: byId('view-map'),
+  mapDashboard: byId('map-dashboard'),
+  worldInteract: byId('world-interact'),
   inspectButton: byId('inspect-button'),
   boardButton: byId('board-button'),
   connectionCount: byId('connection-count'),
@@ -80,6 +94,8 @@ const elements = {
 let building;
 let initial;
 let game;
+let world3d = null;
+let viewMode = '3d';
 let viewFloor = 1;
 let selectedStartRoom = 'F1-R1';
 let codeBuffer = '';
@@ -509,6 +525,68 @@ function renderLog() {
   elements.eventLog.scrollTop = elements.eventLog.scrollHeight;
 }
 
+function renderWorldHud() {
+  const room = currentRoom();
+  const objectives = objectiveList(game);
+  const done = objectives.filter((objective) => objective.done).length;
+  elements.worldRoomCode.textContent = room?.id || 'Select start';
+  elements.worldRoomName.textContent = room?.name || 'Rescue briefing';
+  elements.worldObjectiveCount.textContent = `${done}/${objectives.length}`;
+  elements.worldClueCode.textContent = clueCode(game);
+  elements.worldInventory.replaceChildren();
+  for (const item of building.items.filter((entry) => game.taken.has(entry.id))) {
+    const chip = document.createElement('span');
+    chip.className = 'world-inventory-chip';
+    chip.textContent = item.symbol;
+    chip.title = item.name;
+    elements.worldInventory.append(chip);
+  }
+  elements.worldStatus.textContent = game.result === 'briefing'
+    ? 'Choose a starting room to begin.'
+    : game.result === 'victory'
+      ? 'Mission complete. Everyone made it aboard.'
+      : game.result === 'defeat'
+        ? 'Mission ended. Start a new run to try again.'
+        : game.log[game.log.length - 1]?.message || `Explore ${room?.name || 'the facility'}. Press E near objects to interact.`;
+}
+
+function setView(mode) {
+  viewMode = mode;
+  const show3d = mode === '3d' && Boolean(world3d);
+  elements.worldPanel.hidden = !show3d;
+  elements.mapDashboard.hidden = show3d;
+  elements.view3d.classList.toggle('is-active', show3d);
+  elements.viewMap.classList.toggle('is-active', !show3d);
+  elements.view3d.setAttribute('aria-pressed', String(show3d));
+  elements.viewMap.setAttribute('aria-pressed', String(!show3d));
+  world3d?.setActive(show3d);
+  if (show3d) window.requestAnimationFrame(() => world3d?.resize());
+}
+
+function finishWorldAction(outcome) {
+  finishAction(outcome);
+  if (!outcome.ok) toast(outcome.message);
+}
+
+function handleWorldInteract(interaction) {
+  if (interaction.kind === 'exit') {
+    moveTo(interaction.roomId);
+    return;
+  }
+  if (interaction.kind === 'board') {
+    finishWorldAction(board(game, building));
+    return;
+  }
+  if (interaction.kind !== 'item') return;
+  if (interaction.itemId === 'PANEL') finishWorldAction(useItem(game, building, 'FUSE'));
+  else if (interaction.itemId === 'CABINET') {
+    if (game.cabinetUnlocked) toast('The security cabinet is already open.');
+    else showCabinet();
+  } else if (interaction.itemId === 'PASSENGER') finishWorldAction(useItem(game, building, 'MEDKIT'));
+  else if (interaction.itemId === 'CAT') finishWorldAction(useItem(game, building, 'CAT_CARRIER'));
+  else finishWorldAction(collect(game, building, interaction.itemId));
+}
+
 function renderAll() {
   if (!game) return;
   renderStatus();
@@ -520,6 +598,8 @@ function renderAll() {
   renderClues();
   renderInventory();
   renderLog();
+  renderWorldHud();
+  world3d?.sync();
 }
 
 function finishAction(outcome) {
@@ -545,7 +625,7 @@ function showStartRoom() {
   content.append(modalHeader('Choose your starting point', 'Rescue briefing', false));
   const copy = document.createElement('p');
   copy.className = 'modal-copy';
-  copy.textContent = 'initial-state.txt uses PLAYER_SELECTS. Choose any room, then begin the rescue. F1-R1 is the standard entrance.';
+  copy.textContent = 'initial-state.txt uses PLAYER_SELECTS. Choose any room, then enter the 3D facility. F1-R1 is the standard entrance.';
   content.append(copy);
   const grid = document.createElement('div');
   grid.className = 'start-room-grid';
@@ -575,7 +655,7 @@ function showHelp() {
   const grid = document.createElement('div');
   grid.className = 'help-grid';
   const cards = [
-    ['Move', 'Choose a highlighted connection or a connected room on the current floor. Doors and stairs cost 2 energy and 1 time.'],
+    ['Move', 'Use WASD to walk around the 3D room and drag to look. Approach a doorway and press E to travel. Doors and stairs cost 2 energy and 1 time.'],
     ['Windows and lifts', 'Windows cost 3 energy and 2 time. Either lift costs 4 energy and 3 time.'],
     ['Collect and use', 'Pickups, inspections, puzzle actions, rescues, and boarding cost 1 energy and 1 time. Rejected actions are free.'],
     ['Lift 2', 'Before repair, carry the Emergency Access Card and spend one of three trips. After repair, carry the Lift Pass.'],
@@ -740,6 +820,17 @@ async function init() {
     viewFloor = currentFloor();
     elements.loading.hidden = true;
     renderAll();
+    try {
+      world3d = new World3D(elements.world3d, building, () => game, {
+        interact: handleWorldInteract,
+      });
+      setView('3d');
+    } catch {
+      world3d = null;
+      elements.worldFallback.hidden = false;
+      elements.view3d.disabled = true;
+      setView('map');
+    }
     if (game.result === 'briefing') showStartRoom();
   } catch (error) {
     elements.loading.hidden = true;
@@ -769,6 +860,23 @@ elements.loadRun.addEventListener('click', () => {
 elements.helpButton.addEventListener('click', showHelp);
 elements.inspectButton.addEventListener('click', () => finishAction(inspect(game, building)));
 elements.boardButton.addEventListener('click', () => finishAction(board(game, building)));
+elements.view3d.addEventListener('click', () => setView('3d'));
+elements.viewMap.addEventListener('click', () => setView('map'));
+elements.worldInteract.addEventListener('click', () => world3d?.interactNearest());
+for (const button of document.querySelectorAll('[data-world-key]')) {
+  const key = button.dataset.worldKey;
+  const release = (event) => {
+    world3d?.setVirtualKey(key, false);
+    if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
+  };
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    world3d?.setVirtualKey(key, true);
+  });
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+}
 
 elements.floorTabs.addEventListener('click', (event) => {
   const button = event.target.closest('[data-floor]');

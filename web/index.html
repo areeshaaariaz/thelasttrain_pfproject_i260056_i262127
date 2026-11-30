@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07111f">
-  <title>The Last Train | Rescue Console</title>
+  <title>The Last Train | 3D Rescue Mission</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -70,6 +70,61 @@
         </article>
       </section>
 
+      <section class="panel world-panel" id="world-panel" aria-labelledby="world-title">
+        <div class="world-toolbar">
+          <div>
+            <p class="section-kicker">Third-person rescue</p>
+            <h2 id="world-title">3D mission</h2>
+          </div>
+          <div class="view-switch" role="group" aria-label="Choose game view">
+            <button class="view-button is-active" id="view-3d" type="button" aria-pressed="true">3D mission</button>
+            <button class="view-button" id="view-map" type="button" aria-pressed="false">Facility map</button>
+          </div>
+        </div>
+
+        <div class="world-frame" id="world-frame">
+          <div class="world3d" id="world3d"></div>
+          <div class="world-hud world-hud-top">
+            <div class="world-location">
+              <span id="world-room-code">F1-R1</span>
+              <strong id="world-room-name">Entrance Lobby</strong>
+            </div>
+            <div class="world-mission-hud">
+              <span>Objectives <strong id="world-objective-count">0/9</strong></span>
+              <span>Clues <strong id="world-clue-code">_ _ _</strong></span>
+            </div>
+          </div>
+          <div class="world-reticle" aria-hidden="true"></div>
+          <div class="world-hud world-hud-bottom">
+            <div class="world-inventory" id="world-inventory" aria-label="Inventory"></div>
+            <div class="world-controls-hint">
+              <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+              <span>Drag to look</span>
+              <span><kbd>E</kbd> Interact</span>
+            </div>
+          </div>
+          <div class="world-touch-controls" aria-label="Touch game controls">
+            <div class="world-dpad">
+              <button type="button" data-world-key="w">W</button>
+              <button type="button" data-world-key="a">A</button>
+              <button type="button" data-world-key="s">S</button>
+              <button type="button" data-world-key="d">D</button>
+            </div>
+            <button class="world-interact-button" id="world-interact" type="button">E</button>
+          </div>
+          <div class="world-fallback" id="world-fallback" hidden>
+            <strong>3D graphics are unavailable in this browser.</strong>
+            <span>The complete facility map version is still playable.</span>
+          </div>
+        </div>
+
+        <div class="world-footer">
+          <span id="world-status">Choose a starting room to begin.</span>
+          <span>Room transitions and interactions use the same energy and time costs as the console game.</span>
+        </div>
+      </section>
+
+      <div id="map-dashboard" hidden>
       <section class="dashboard-grid">
         <section class="panel map-panel" aria-labelledby="map-title">
           <div class="panel-heading">
@@ -162,6 +217,7 @@
           </section>
         </aside>
       </section>
+      </div>
 
       <section class="panel log-panel" aria-labelledby="log-title">
         <div class="panel-heading compact-heading">
@@ -177,7 +233,7 @@
 
     <footer class="footer">
       <p>Deterministic rescue simulation. Every accepted action changes the same resources and objectives as the console game.</p>
-      <p>Tip: use the floor tabs to inspect the building, then choose a highlighted connection to move.</p>
+      <p>Tip: use WASD to move, drag to look around, and press E near items, people, doors, or the train.</p>
     </footer>
   </div>
 

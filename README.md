@@ -32,20 +32,27 @@ All paths are relative, so run from the repository root. `./out/` must exist
 
 Exit codes: `0` victory, `1` defeat, `2` incomplete/error.
 
-## Graphical interface
+## 3D graphical interface
 
-A browser based version of the same game is included in `web/`. It uses the
-room graph, item locations, starting resources, and objective rules from the
-text files, with a visual floor map, live top-down room graphics, player and
-item animations, inventory, mission checklist, keypad, event log, and victory
-or defeat screen.
+A browser based version of the same game is included in `web/`. The default
+view is a stylized third-person 3D facility with animated rooms, equipment,
+mission characters, lighting, shadows, and a train. Use **WASD** to walk,
+**Shift** to run, drag the mouse to look, scroll to zoom, and press **E** near
+an item, person, doorway, panel, cabinet, or train to interact. Touch controls
+appear on devices with a coarse pointer.
+
+The **Facility map** button switches to the complete 2D overview with the floor
+map, live top-down room graphics, inventory, mission checklist, keypad, and
+event log. Both views use the same room graph, item locations, starting
+resources, objective rules, scoring, and action costs as the C++ game.
 
 ```sh
 node web/server.mjs
 ```
 
 Open `http://127.0.0.1:4173` in a browser. Press `Ctrl+C` in the terminal to
-stop the server. No packages need to be installed.
+stop the server. No packages need to be installed and no CDN is required;
+Three.js 0.180.0 is vendored in `web/vendor/` with its MIT license.
 
 The interface reads `data/building.txt` and `data/initial-state.txt` when it
 starts. It accepts both the savegame style initial state used by the C++
